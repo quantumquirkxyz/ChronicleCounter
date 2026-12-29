@@ -3,6 +3,17 @@ pragma solidity ^0.8.18;
 
 import {ProposalContract} from "../contracts/ProposalContract.sol";
 
+/// @notice Minimal subset of Foundry's cheatcode interface used by this suite, so event emission
+///         assertions work without vendoring forge-std into the repository.
+interface Vm {
+    /// @notice Expects the next emitted log to match the event emitted immediately after this call.
+    /// @param checkTopic1 Compare the first indexed topic.
+    /// @param checkTopic2 Compare the second indexed topic.
+    /// @param checkTopic3 Compare the third indexed topic.
+    /// @param checkData Compare the non-indexed data payload.
+    function expectEmit(bool checkTopic1, bool checkTopic2, bool checkTopic3, bool checkData) external;
+}
+
 /// @dev Helper that calls `ProposalContract` from a different address than the test contract,
 ///      so owner-only paths can be exercised without Foundry cheatcodes (no forge-std dependency).
 contract Caller {
@@ -37,6 +48,16 @@ contract Voter {
 ///      independent addresses are simulated with helper contracts instead of `vm.prank`, so the
 ///      suite does not depend on forge-std.
 contract ProposalContractTest {
+    /// @dev Foundry cheatcode contract address, `keccak256("hevm cheat code")`.
+    Vm internal constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+
+    // Mirror declarations of the contract's events, used to build the expected logs for
+    // `vm.expectEmit` assertions.
+    event ProposalCreated(uint256 indexed id, address indexed creator, string title, uint256 total_vote_to_end);
+    event Voted(uint256 indexed proposalId, address indexed voter, uint8 choice, uint256 totalVotes);
+    event ProposalTerminated(uint256 indexed proposalId, address indexed terminatedBy);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
     ProposalContract internal proposal;
 
     function setUp() public {
@@ -291,6 +312,74 @@ contract ProposalContractTest {
         uint256 total = approve + reject + pass;
         bool expected = total > 0 && approve * 2 > total;
         require(proposal.getCurrentProposal().current_state == expected, "custom rule violated");
+    }
+
+    // ---------------------------------------------------------------------
+    // Event emission tests (Task 3)
+    // ---------------------------------------------------------------------
+
+    /// `create` emits ProposalCreated with the assigned id, the caller and the stored title.
+    function test_emit_ProposalCreated() public {
+        vm.expectEmit(true, true, false, true);
+        emit ProposalCreated(1, address(this), "Eventful Proposal", 6);
+        proposal.create("Eventful Proposal", "Created with an event", 6);
+    }
+
+    /// `vote` emits Voted with the proposal id, the voter, the choice and the running total.
+    function test_emit_Voted() public {
+        proposal.create("Voted Event", "Emits Voted", 10);
+
+        Voter voter = new Voter();
+        vm.expectEmit(true, true, false, true);
+        emit Voted(1, address(voter), 1, 1);
+        voter.doVote(proposal, 1);
+    }
+
+    /// `terminateProposal` emits ProposalTerminated with the proposal id and the owner.
+    function test_emit_ProposalTerminated() public {
+        proposal.create("Terminated Event", "Emits ProposalTerminated", 10);
+
+        vm.expectEmit(true, true, false, false);
+        emit ProposalTerminated(1, address(this));
+        proposal.terminateProposal();
+    }
+
+    /// `setOwner` emits OwnershipTransferred with the previous and the new owner.
+    function test_emit_OwnershipTransferred() public {
+        vm.expectEmit(true, true, false, false);
+        emit OwnershipTransferred(address(this), address(0xBEEF));
+        proposal.setOwner(address(0xBEEF));
+    }
+
+    /// Consolidated access-control check: no owner-only entry point is reachable by a non-owner.
+    /// (`create`, `setOwner` and `terminateProposal` are also asserted individually elsewhere.)
+    function test_nonOwner_cannotCallAnyOwnerOnlyFunction() public {
+        Caller nonOwner = new Caller();
+
+        bool createReverted;
+        try nonOwner.callCreate(proposal, "Intruder", "Should fail", 3) {
+            createReverted = false;
+        } catch {
+            createReverted = true;
+        }
+        require(createReverted, "non-owner create must revert");
+
+        bool setOwnerReverted;
+        try nonOwner.callSetOwner(proposal, address(0xBEEF)) {
+            setOwnerReverted = false;
+        } catch {
+            setOwnerReverted = true;
+        }
+        require(setOwnerReverted, "non-owner setOwner must revert");
+
+        proposal.create("Owner Only Path", "Needed to reach terminate", 10);
+        bool terminateReverted;
+        try nonOwner.callTerminate(proposal) {
+            terminateReverted = false;
+        } catch {
+            terminateReverted = true;
+        }
+        require(terminateReverted, "non-owner terminateProposal must revert");
     }
 
     function _castVotes(ProposalContract target, uint8 choice, uint256 times) internal {
