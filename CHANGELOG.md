@@ -20,22 +20,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests (invalid choice, `total_vote_to_end == 1`, voting after `terminateProposal`), a test for
   reading a non-existent proposal id, and a second fuzz test asserting the proposal is never
   marked passed without a strict majority.
+- A sequence invariant fuzz test that re-checks the strict-majority rule after every vote of an
+  arbitrary fuzzed vote sequence, and that verifies a proposal deactivates exactly at its vote
+  limit.
 - `forge fmt --check` and `forge coverage --report summary` steps in CI, plus a separate Slither
   job (`crytic/slither-action@v0.4.2`) that fails only on high-severity findings.
 - Contributor documentation: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
   `CHANGELOG.md`, and `docs/ARCHITECTURE.md`.
-- Developer tooling: `Makefile` with `build`, `test`, `coverage`, `fmt`, `fmt-check`, `slither`
-  and `clean` targets, and `.editorconfig`.
+- Developer tooling: `Makefile` with `build`, `test`, `coverage`, `gas-report`, `snapshot`, `fmt`,
+  `fmt-check`, `slither` and `clean` targets, and `.editorconfig`.
 - `[fmt]` configuration in `foundry.toml` (`line_length = 120`, `tab_width = 4`).
+- Gas snapshots: dedicated `test_gas_*` tests for `create`, `vote`, `terminateProposal` and
+  `setOwner`, plus a committed `.gas-snapshot` file and a `Gas Snapshots` README section.
+- `contracts/interfaces/IProposalContract.sol`, the external interface (struct, events and
+  function signatures) for integrations.
+- An `Access Control Matrix` table in the README, with a one-line rationale per restricted
+  function.
 
 ### Changed
 
 - `script/Deploy.s.sol` now reads `RPC_URL` and `PRIVATE_KEY` from environment variables by name
   and reverts with a clear message when they are missing; no credential is stored in the
   repository.
-- `README.md` expanded with features, testing, static analysis, contributing, security,
-  changelog and roadmap sections.
+- `README.md` expanded with features, testing, static analysis, gas snapshots, access control
+  matrix, contributing, security, changelog and roadmap sections.
 - The legacy `ChronicleCounter.sol` counter contract moved to `contracts/legacy/`.
+- `ProposalContract.sol` moved to `contracts/core/ProposalContract.sol` to follow the common
+  Foundry layout; test and script imports were updated, and `contracts/libraries/` was added as
+  a reserved folder for future extracted helper logic.
 
 ## [0.1.0] - 2026-12-28
 
