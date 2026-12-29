@@ -36,8 +36,8 @@ In scope:
 
 Out of scope:
 
-- The legacy `ChronicleCounter` counter contract, which is not part of the Foundry build and is
-  retained only for historical reference.
+- The legacy `ChronicleCounter` counter contract under `contracts/legacy/`, which is retained
+  only for historical reference and is not covered by the test suite or the deployment script.
 - Third-party dependencies, tooling, and infrastructure (Foundry, GitHub Actions runners, Remix
   IDE, wallets).
 - Social engineering, physical attacks, and denial-of-service against nodes or the network rather
