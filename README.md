@@ -1,45 +1,80 @@
-# ChronicleCounter & ProposalContract
+# ChronicleCounter — Proposal Voting Contract
 
-A Solidity (`^0.8.18`) repository containing two smart contracts:
+## Overview
 
-- **`ProposalContract.sol`** — A proposal-based voting contract featuring proposals with a short `title` and `description`, vote limits (`total_vote_to_end`), owner-controlled lifecycle management (`terminateProposal`, `setOwner`), double-voting prevention, and read-only query functions (`getCurrentProposal`, `getProposal`, `isVoted`). A proposal's `current_state` is computed using a custom rule: it passes only when approve votes form a strict majority of all cast votes (`approve * 2 > approve + reject + pass`), returning `false` when no votes have been cast (reject and pass votes both count against approval).
-- **`ChronicleCounter.sol`** — A minimal counter contract storing a numeric counter with a description, with owner-restricted increment/decrement functions and read-only getters.
+`ProposalContract` is a small Solidity contract for structured on-chain proposal voting. Proposals are created with a short title, a longer description, and a vote limit; participants then vote approve (`1`), reject (`2`), or pass (`0`) until the limit is reached or the owner terminates the proposal. After every counted vote the contract recomputes the proposal's state with a custom strict-majority rule, so a proposal only passes when approve votes outweigh all other votes combined. The owner can also terminate an active proposal and transfer ownership.
+
+## Design Decisions
+
+- **Why the `Proposal` struct has a `title` field:** each proposal carries a short `title` (stored as the first field) in addition to its longer `description`, so proposals can be identified quickly in lists, dashboards, and event readers without reading the full description text.
+- **Why the voting rule is a strict majority:** a proposal passes only if `approve * 2 > approve + reject + pass`, and returns `false` when total votes are zero. Reject and pass votes both count against approval. This rule is a single arithmetic comparison that is trivial to audit, it is deterministic (no ties, no rounding, no time-based effects), and it cannot be diluted by a large number of pass votes, because every non-approve vote increases the required approve threshold.
+- **Access control model:** ownership powers are restricted to the owner through `onlyOwner` — `setOwner` transfers ownership and `terminateProposal` closes the active proposal. Voting is guarded by the `active` modifier (the current proposal must still be active) and the `newVoter` modifier (one vote per address per round). Note that `create` is currently callable by any address, since it does not carry `onlyOwner`; see the limitations below.
+
+## Security Assumptions and Limitations
+
+- The owner is trusted to terminate proposals and to transfer ownership; both actions are enforced on-chain by the `onlyOwner` modifier.
+- Voter uniqueness is tracked in the `voted_addresses` array and is reset to `[owner]` when a proposal ends by reaching its vote limit. Termination by the owner closes the proposal but does not reset that array.
+- `create` is permissionless in the current version: any address can open a new proposal. Enforcing owner-only creation would require adding `onlyOwner` to `create` and updating the corresponding unit test.
+- Known limitations / future work: no timelock on owner actions, no delegation, and no snapshotting of voting power (the model is one address, one vote).
+- This contract has not been audited. Do not use it with real funds.
+
+## Repository Structure
+
+```
+.
+├── contracts/
+│   └── ProposalContract.sol    # Voting contract (Solidity ^0.8.18)
+├── test/
+│   └── ProposalContract.t.sol  # Foundry unit tests and fuzz test
+├── script/
+│   └── Deploy.s.sol            # Minimal Foundry deployment script
+├── .github/
+│   └── workflows/
+│       └── test.yml            # CI: forge build + forge test -vv
+├── ChronicleCounter.sol        # Standalone counter contract (not part of the Foundry setup)
+├── foundry.toml                # Foundry configuration (solc 0.8.18)
+├── LICENSE                     # MIT license
+└── README.md
+```
+
+## Getting Started
+
+Local development uses [Foundry](https://getfoundry.sh):
+
+```bash
+git clone https://github.com/quantumquirkxyz/ChronicleCounter.git
+cd ChronicleCounter
+forge build
+forge test -vv
+```
 
 ## Deployment
 
-Deploy manually using [Remix IDE](https://remix.ethereum.org) and MetaMask. (These steps deploy `ProposalContract`; `ChronicleCounter` can be deployed the same way if desired.)
+Deploy manually via Remix + MetaMask:
 
-1. **Open Remix IDE:** Go to https://remix.ethereum.org in your browser.
-2. **Create the contract file:** In the Remix **File Explorer**, create a new file named `ProposalContract.sol` (under `contracts/` if using Remix workspaces) and paste the full contents of `ProposalContract.sol` from this repository.
-3. **Compile with Solidity 0.8.18:** Open the **Solidity Compiler** tab, set the compiler version to **`0.8.18`** (`0.8.18+commit.87f61d96`), and click **Compile ProposalContract.sol**. Confirm compilation succeeds with no errors.
-4. **Select Injected Provider - MetaMask:** Open the **Deploy & Run Transactions** tab and set the environment to **Injected Provider - MetaMask**.
-5. **Switch MetaMask to a compatible EVM testnet:** In MetaMask, switch to a compatible EVM testnet (e.g., **Ethereum Sepolia**, **BNB Chain Testnet**, or any EVM-compatible testnet) and ensure the account you select in MetaMask has testnet funds for gas. Approve Remix's connection to your MetaMask account when prompted.
-6. **Deploy and copy the deployed contract address:** In Remix, select **`ProposalContract`** from the Contract dropdown (it takes no constructor parameters), click **Deploy**, and confirm the transaction in MetaMask. Once confirmed, copy the contract address from the **Deployed Contracts** section in Remix (or from the transaction details on the testnet block explorer).
+1. Open https://remix.ethereum.org.
+2. Create `contracts/ProposalContract.sol` in the Remix file explorer and paste the file from this repository.
+3. Compile with Solidity 0.8.18.
+4. In **Deploy & Run Transactions**, select **Injected Provider - MetaMask**.
+5. Switch MetaMask to an EVM-compatible testnet (for example Ethereum Sepolia or BNB Chain Testnet).
+6. Deploy and copy the deployed contract address.
 
 ## Deployed Contract Address
 
-Deployed Contract Address: `<TO_BE_FILLED_BY_USER>`
+<TO_BE_FILLED_BY_USER>
+<!-- Replace the placeholder above with the deployed contract address after deploying via Remix + MetaMask. -->
 
-The user must paste the deployed contract address here after deploying manually via Remix IDE and MetaMask.
+## Testing in Remix (manual smoke test)
 
-## Testing
+1. Deploy the contract.
+2. Call `create(title, description, total_vote_to_end)`.
+3. From different accounts, call `vote(1)` (approve), `vote(2)` (reject), and `vote(0)` (pass).
+4. Call `getCurrentProposal()` and confirm the vote counters and `current_state` follow the strict-majority rule.
+5. Call `isVoted(address)` for an address that voted and for one that did not.
+6. Call `terminateProposal()`, then call `vote(...)` again and confirm it reverts because the proposal is no longer active.
 
-Test the contract in Remix using the **Deploy & Run Transactions** panel after deploying as described above. Use the **Account** dropdown to switch between different test accounts.
+Note: the deploying account is recorded in `voted_addresses` at construction, so use non-owner accounts for the test votes.
 
-1. **Deploy:** Click **Deploy** (no constructor arguments) to deploy a fresh `ProposalContract` instance.
-2. **Call `create`:** Call `create` with a title, description, and vote limit, for example:
-   - `_title`: `"Community Grant"`
-   - `_description`: `"Proposal to fund a community grant"`
-   - `_total_vote_to_end`: `10`
-3. **Call `vote` with `0` / `1` / `2`:** From different non-owner test accounts (switch the **Account** dropdown in Remix for each voter), call `vote` with:
-   - `1` = approve (e.g., Account #1 votes `1`)
-   - `2` = reject (e.g., Account #2 votes `2`)
-   - `0` = pass / abstain (e.g., Account #3 votes `0`)
+## License
 
-   *Notes:*
-   - The deployer (`owner`) is added to `voted_addresses` in the constructor, so the owner is already marked as having voted and cannot vote until the vote limit is reached and `voted_addresses` resets. Use non-owner accounts for test votes.
-   - With the custom rule (`approve * 2 > approve + reject + pass`), 1 approve, 1 reject, and 1 pass gives `approve = 1` and `total = 3`, so `current_state` is `false` (both reject and pass votes count against approval).
-4. **Call `getCurrentProposal`:** Call `getCurrentProposal()` to inspect the active proposal and verify its `title`, `description`, `approve`/`reject`/`pass` counts, `total_vote_to_end`, `current_state`, and `is_active` (`true`). You can also call `getProposal(1)` to look it up by its ID.
-5. **Call `isVoted`:** Call `isVoted` with one of the voter addresses from steps 3 and confirm it returns `true` (and `false` for an address that has not voted).
-6. **Call `terminateProposal`:** Switch back to the **owner (deployer) account** in Remix (since `terminateProposal` is restricted by `onlyOwner`) and call `terminateProposal()`. Confirm via `getCurrentProposal()` that `is_active` is now `false`.
-7. **Call `vote` again and confirm it reverts:** Call `vote` (e.g., `vote(1)`) from any account and confirm the transaction **reverts** (fails with a revert from the `active` modifier) because the proposal is no longer active (`is_active == false`).
+MIT — see [LICENSE](LICENSE).
