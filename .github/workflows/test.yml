@@ -1,48 +1,30 @@
 name: test
-
-on:
-  push:
-  pull_request:
-
+on: [push, pull_request]
+concurrency: {group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true}
+permissions: {contents: read}
 jobs:
   test:
-    name: Build and test
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
-        with:
-          version: stable
-
-      - name: Check formatting
-        run: forge fmt --check
-
-      - name: Run forge build
-        run: forge build
-
-      - name: Run forge test
-        run: forge test -vv
-
-      # Informational only: the coverage summary is reported in the job log and
-      # no threshold is enforced, so it never fails the build.
-      - name: Run coverage report
-        run: forge coverage --report summary
-
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: {version: v1.11.0}
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: FOUNDRY_PROFILE=ci forge test -vv
+      - run: forge snapshot --check
+      - name: Enforce core line coverage
+        shell: bash
+        run: |
+          forge coverage --no-match-path 'test/invariant/*' --no-match-path 'contracts/legacy/*' --report summary | tee coverage.txt
+          line=$(grep 'ProposalContract.sol' coverage.txt | tail -1 | awk '{print $NF}' | tr -d '%')
+          test -n "$line" && awk "BEGIN { exit !($line >= 90) }"
   slither:
-    name: Slither static analysis
     runs-on: ubuntu-latest
+    permissions: {contents: read, security-events: write}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # Fails only on high-severity (and above) findings. No `sarif` input is set, so no
-      # SARIF artifact is produced or uploaded.
-      - name: Run Slither
-        uses: crytic/slither-action@v0.4.2
-        with:
-          target: .
-          solc-version: "0.8.18"
-          fail-on: high
+      - uses: actions/checkout@v4
+      - uses: crytic/slither-action@v0.4.2
+        with: {target: ., solc-version: "0.8.18", fail-on: medium, sarif: results.sarif}
+      - uses: github/codeql-action/upload-sarif@v3
+        with: {sarif_file: results.sarif}
