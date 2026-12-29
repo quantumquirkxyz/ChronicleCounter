@@ -17,8 +17,16 @@ jobs:
         with:
           version: stable
 
+      - name: Check formatting
+        run: forge fmt --check
+
       - name: Run forge build
         run: forge build
 
       - name: Run forge test
         run: forge test -vv
+
+      # Informational only: the coverage summary is reported in the job log and
+      # no threshold is enforced, so it never fails the build.
+      - name: Run coverage report
+        run: forge coverage --report summary
