@@ -5,7 +5,8 @@
 ## Verification
 
 - [ ] `forge fmt --check`
-- [ ] `forge test`
+- [ ] `forge build --sizes`
+- [ ] `FOUNDRY_PROFILE=ci forge test`
 - [ ] `forge snapshot --check`
 - [ ] `slither`
 - [ ] Docs/NatSpec updated where applicable
