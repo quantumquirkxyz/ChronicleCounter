@@ -382,6 +382,104 @@ contract ProposalContractTest {
         require(terminateReverted, "non-owner terminateProposal must revert");
     }
 
+    // ---------------------------------------------------------------------
+    // Voting edge cases (Task 3)
+    // ---------------------------------------------------------------------
+
+    /// An invalid choice reverts before anything is recorded, so it can never burn a voter's
+    /// single allowed vote, and the same address can still vote validly afterwards.
+    function test_vote_revertsOnInvalidChoice() public {
+        proposal.create("Invalid Choice", "Choice must be 0, 1 or 2", 10);
+
+        Voter voter = new Voter();
+        bool reverted;
+        try voter.doVote(proposal, 3) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "invalid choice must revert");
+
+        ProposalContract.Proposal memory current = proposal.getCurrentProposal();
+        require(current.approve == 0 && current.reject == 0 && current.pass == 0, "no counter incremented");
+        require(current.current_state == false, "current_state unchanged");
+        require(current.is_active == true, "proposal still active");
+        require(proposal.isVoted(address(voter)) == false, "voter not recorded by a reverted vote");
+
+        voter.doVote(proposal, 1);
+        require(proposal.getCurrentProposal().approve == 1, "valid vote counted after the revert");
+    }
+
+    /// With `total_vote_to_end == 1` the very first vote deactivates the proposal and resets
+    /// `voted_addresses` to `[owner]`.
+    function test_vote_singleVoteLimitDeactivatesAndResetsImmediately() public {
+        proposal.create("Single Allowed", "Closes after exactly one vote", 1);
+
+        Voter voter = new Voter();
+        voter.doVote(proposal, 2);
+
+        ProposalContract.Proposal memory closed = proposal.getCurrentProposal();
+        require(closed.is_active == false, "deactivated by the first vote");
+        require(closed.reject == 1, "the first vote was counted");
+        require(closed.current_state == false, "one reject vote does not pass");
+        require(proposal.isVoted(address(voter)) == false, "voted_addresses reset to [owner]");
+        require(proposal.isVoted(address(this)) == true, "owner retained in voted_addresses");
+    }
+
+    /// `vote` after `terminateProposal` reverts through the `active` modifier.
+    function test_vote_revertsAfterTerminateProposal() public {
+        proposal.create("Terminated Early", "Owner closes it", 10);
+        proposal.terminateProposal();
+
+        Voter voter = new Voter();
+        bool reverted;
+        try voter.doVote(proposal, 1) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "vote after terminateProposal must revert");
+        require(proposal.getCurrentProposal().approve == 0, "no vote counted");
+    }
+
+    /// Reading an id that was never created returns the zero-initialized struct (it does not
+    /// revert): `proposal_history` is an unbounded mapping, so missing ids read as zero.
+    function test_getProposal_nonExistentIdReturnsZeroedStruct() public {
+        proposal.create("Only One", "The only proposal", 5);
+
+        ProposalContract.Proposal memory missing = proposal.getProposal(42);
+        require(bytes(missing.title).length == 0, "zeroed title");
+        require(bytes(missing.description).length == 0, "zeroed description");
+        require(missing.approve == 0 && missing.reject == 0 && missing.pass == 0, "zeroed vote counters");
+        require(missing.total_vote_to_end == 0, "zeroed vote limit");
+        require(missing.current_state == false && missing.is_active == false, "zeroed flags");
+
+        // Existing ids are untouched by the read of a missing id.
+        require(keccak256(bytes(proposal.getProposal(1).title)) == keccak256(bytes("Only One")), "id 1 intact");
+    }
+
+    /// Second fuzz test: the proposal must NEVER be marked passed while
+    /// `approve * 2 <= approve + reject + pass` (the strict-majority requirement).
+    function testFuzz_customRule_neverPassesWithoutStrictMajority(
+        uint256 approveSeed,
+        uint256 rejectSeed,
+        uint256 passSeed
+    ) public {
+        uint256 approve = approveSeed % 4;
+        uint256 reject = rejectSeed % 4;
+        uint256 pass = passSeed % 4;
+
+        proposal.create("Fuzzed Not Passed", "Never passes without a strict majority", 100);
+        _castVotes(proposal, 1, approve);
+        _castVotes(proposal, 2, reject);
+        _castVotes(proposal, 0, pass);
+
+        uint256 total = approve + reject + pass;
+        if (approve * 2 <= total) {
+            require(proposal.getCurrentProposal().current_state == false, "marked passed without a strict majority");
+        }
+    }
+
     function _castVotes(ProposalContract target, uint8 choice, uint256 times) internal {
         for (uint256 i = 0; i < times; i++) {
             Voter voter = new Voter();
