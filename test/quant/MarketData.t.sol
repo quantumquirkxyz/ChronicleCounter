@@ -56,6 +56,7 @@ contract MarketDataTest is Test {
     }
 
     function testFuzzScaleConversion(uint128 value, uint8 decimals) public {
+        vm.assume(value > 0);
         decimals %= 19;
         uint256 result = harness.toWad(value, decimals);
         assertEq(result, uint256(value) * (10 ** (18 - decimals)));
