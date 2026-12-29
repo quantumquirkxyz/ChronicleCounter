@@ -41,6 +41,6 @@ contract FixedPointMathTest is Test {
         uint256 xWad = uint256(x);
         uint256 yWad = uint256(y);
         uint256 result = FixedPointMath.mulWadDown(xWad, yWad);
-        assertLe(result, (xWad * yWad) / FixedPointMath.WAD);
+        assertLe(result, (xWad * yWad) / 1e18);
     }
 }
