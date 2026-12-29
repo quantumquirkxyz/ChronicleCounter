@@ -243,3 +243,9 @@ Notable changes are documented in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Engineering Highlights
+
+The active implementation uses O(1) voter tracking, interface inheritance, custom errors, overflow-safe strict majority, two-step ownership, lifecycle events, fuzz/invariant tests, and CI gates for formatting, sizes, snapshots, coverage, and Slither SARIF. `contracts/legacy/ChronicleCounter.sol` is preserved unchanged as the original starting point.
+
+This is an unaudited educational/portfolio contract. Do not use it with real funds.

@@ -69,3 +69,7 @@ so that we are not investigating an already-resolved problem.
 We aim to release a fix and a public advisory as soon as the issue is confirmed and a patched
 version is ready. We credit reporters who wish to be acknowledged, unless they prefer to remain
 anonymous.
+
+## Scope update
+
+The active contract uses proposal-scoped O(1) voter tracking, rejects zero vote limits and empty titles, protects ownership with a two-step transfer, and uses overflow-safe strict-majority arithmetic. The legacy contract remains historical and unaudited.
