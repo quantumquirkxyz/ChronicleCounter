@@ -5,9 +5,18 @@ pragma solidity ^0.8.18;
 /// @notice Defines proposal data, lifecycle events, errors, and public API.
 interface IProposalContract {
     /// @notice Available vote choices.
-    enum VoteChoice { Pass, Approve, Reject }
+    enum VoteChoice {
+        Pass,
+        Approve,
+        Reject
+    }
     /// @notice Proposal lifecycle states.
-    enum ProposalStatus { None, Active, Ended, Terminated }
+    enum ProposalStatus {
+        None,
+        Active,
+        Ended,
+        Terminated
+    }
 
     /// @notice Stored proposal state.
     struct Proposal {
@@ -55,7 +64,9 @@ interface IProposalContract {
     /// @param description Proposal description.
     /// @param totalVoteToEnd Votes required to end it.
     /// @return id The new proposal identifier.
-    function create(string calldata title, string calldata description, uint256 totalVoteToEnd) external returns (uint256 id);
+    function create(string calldata title, string calldata description, uint256 totalVoteToEnd)
+        external
+        returns (uint256 id);
     /// @notice Casts one vote on a proposal.
     /// @param id Proposal identifier.
     /// @param choice Vote choice.

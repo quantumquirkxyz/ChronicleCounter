@@ -116,7 +116,12 @@ contract ProposalContract is IProposalContract {
     /// @param reject Rejection votes.
     /// @param pass Pass votes.
     /// @return majority True for a strict majority.
-    function isStrictMajority(uint256 approve, uint256 reject, uint256 pass) public pure override returns (bool majority) {
+    function isStrictMajority(uint256 approve, uint256 reject, uint256 pass)
+        public
+        pure
+        override
+        returns (bool majority)
+    {
         uint256 against = reject;
         unchecked {
             if (pass > type(uint256).max - against) return false;

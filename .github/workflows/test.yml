@@ -6,7 +6,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: foundry-rs/foundry-toolchain@v1
         with: {version: v1.11.0}
       - run: forge fmt --check
@@ -16,15 +16,45 @@ jobs:
       - name: Enforce core line coverage
         shell: bash
         run: |
-          forge coverage --no-match-path 'test/invariant/*' --no-match-path 'contracts/legacy/*' --report summary | tee coverage.txt
-          line=$(grep 'ProposalContract.sol' coverage.txt | tail -1 | awk '{print $NF}' | tr -d '%')
-          test -n "$line" && awk "BEGIN { exit !($line >= 90) }"
+          set -euo pipefail
+          coverage_file="$(mktemp)"
+          trap 'rm -f "$coverage_file"' EXIT
+          forge coverage \
+            --no-match-path '{test/invariant/*,contracts/legacy/*}' \
+            --report summary | tee "$coverage_file"
+
+          line="$(awk '
+            /contracts\/core\/ProposalContract\.sol/ {
+              for (i = 1; i <= NF; i++) {
+                if ($i ~ /^[0-9]+([.][0-9]+)?%$/) {
+                  print $i
+                  exit
+                }
+              }
+            }
+          ' "$coverage_file" | tr -d '%')"
+
+          if [[ -z "$line" ]]; then
+            echo "::error::Coverage report did not contain a line-coverage percentage for contracts/core/ProposalContract.sol"
+            exit 1
+          fi
+
+          if [[ ! "$line" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+            echo "::error::Invalid line coverage value for contracts/core/ProposalContract.sol: $line"
+            exit 1
+          fi
+
+          echo "Core line coverage: $line%"
+          if ! awk -v coverage="$line" 'BEGIN { exit !(coverage >= 90) }'; then
+            echo "::error::Core line coverage is below the required 90%: $line%"
+            exit 1
+          fi
   slither:
     runs-on: ubuntu-latest
     permissions: {contents: read, security-events: write}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: crytic/slither-action@v0.4.2
         with: {target: ., solc-version: "0.8.18", fail-on: medium, sarif: results.sarif}
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         with: {sarif_file: results.sarif}
