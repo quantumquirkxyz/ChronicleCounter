@@ -1,7 +1,7 @@
 # Convenience targets for the common Foundry commands.
 # Requires Foundry on PATH: https://getfoundry.sh
 
-.PHONY: build test coverage fmt fmt-check slither clean
+.PHONY: build test coverage gas-report snapshot fmt fmt-check slither clean
 
 ## Compile the contracts with Solidity 0.8.18.
 build:
@@ -14,6 +14,14 @@ test:
 ## Print a coverage summary (informational only; no threshold is enforced).
 coverage:
 	forge coverage --report summary
+
+## Print a per-function gas report for the whole test suite.
+gas-report:
+	forge test --gas-report
+
+## Regenerate the committed gas snapshot file (.gas-snapshot).
+snapshot:
+	forge snapshot
 
 ## Rewrite Solidity sources in place using the [fmt] rules in foundry.toml.
 fmt:
