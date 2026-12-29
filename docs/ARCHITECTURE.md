@@ -10,7 +10,7 @@ stateDiagram-v2
     Active --> Terminated: owner terminate
 ```
 
-Voter membership uses `mapping(proposalId => mapping(voter => bool))`, making reads and writes O(1). The legacy `voted_addresses` array required O(n) scans and was therefore removed from the active contract. Proposal counters are bounded by `totalVoteToEnd`; a strict majority is `approve > reject + pass`, with overflow-safe handling.
+Voter membership uses `mapping(proposalId => mapping(voter => bool))`, making reads and writes O(1). The active contract uses proposal-scoped O(1) voter tracking, so each voter lookup is constant-time. Proposal counters are bounded by `totalVoteToEnd`; a strict majority is `approve > reject + pass`, with overflow-safe handling.
 
 Ownership uses a two-step transfer (`transferOwnership`, then `acceptOwnership`) to prevent accidental transfers to an unusable address. The owner-only administration model is intentional for this educational portfolio scope; there is no token-weighted governance, delegation, timelock, or proxy.
 
