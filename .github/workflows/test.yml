@@ -20,8 +20,7 @@ jobs:
           coverage_file="$(mktemp)"
           trap 'rm -f "$coverage_file"' EXIT
           forge coverage \
-            --no-match-path 'test/invariant/*' \
-            --no-match-path 'contracts/legacy/*' \
+            --no-match-path '{test/invariant/*,contracts/legacy/*}' \
             --report summary | tee "$coverage_file"
 
           line="$(awk '
