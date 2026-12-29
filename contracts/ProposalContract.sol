@@ -97,12 +97,15 @@ contract ProposalContract {
     /// @notice Creates a new proposal with a title, a description, and a vote limit.
     /// @dev Increments the internal `counter` and stores the proposal in `proposal_history` under
     ///      the incremented counter id. The new proposal starts with zero votes,
-    ///      `current_state = false`, and `is_active = true`. This function is not restricted to
-    ///      the owner: any address may call it.
+    ///      `current_state = false`, and `is_active = true`. Restricted to the owner by the
+    ///      `onlyOwner` modifier, so only the owner can open a proposal.
     /// @param _title Short title of the proposal, used for quick identification.
     /// @param _description Longer description of the proposal.
     /// @param _total_vote_to_end Total number of counted votes after which the proposal ends.
-    function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end) external {
+    function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end)
+        external
+        onlyOwner
+    {
         counter += 1;
         proposal_history[counter] = Proposal(_title, _description, 0, 0, 0, _total_vote_to_end, false, true);
         emit ProposalCreated(counter, msg.sender, _title, _total_vote_to_end);

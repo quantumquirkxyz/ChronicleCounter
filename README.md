@@ -8,13 +8,12 @@
 
 - **Why the `Proposal` struct has a `title` field:** each proposal carries a short `title` (stored as the first field) in addition to its longer `description`, so proposals can be identified quickly in lists, dashboards, and event readers without reading the full description text.
 - **Why the voting rule is a strict majority:** a proposal passes only if `approve * 2 > approve + reject + pass`, and returns `false` when total votes are zero. Reject and pass votes both count against approval. This rule is a single arithmetic comparison that is trivial to audit, it is deterministic (no ties, no rounding, no time-based effects), and it cannot be diluted by a large number of pass votes, because every non-approve vote increases the required approve threshold.
-- **Access control model:** ownership powers are restricted to the owner through `onlyOwner` — `setOwner` transfers ownership and `terminateProposal` closes the active proposal. Voting is guarded by the `active` modifier (the current proposal must still be active) and the `newVoter` modifier (one vote per address per round). Note that `create` is currently callable by any address, since it does not carry `onlyOwner`; see the limitations below.
+- **Access control model:** ownership powers are restricted to the owner through `onlyOwner` — `create` opens a proposal, `setOwner` transfers ownership and `terminateProposal` closes the active proposal. Voting is guarded by the `active` modifier (the current proposal must still be active) and the `newVoter` modifier (one vote per address per round). This keeps proposal creation owner-only, matching the owner-centric governance model.
 
 ## Security Assumptions and Limitations
 
-- The owner is trusted to terminate proposals and to transfer ownership; both actions are enforced on-chain by the `onlyOwner` modifier.
+- The owner is trusted to create, terminate and transfer ownership; all three actions are enforced on-chain by the `onlyOwner` modifier.
 - Voter uniqueness is tracked in the `voted_addresses` array and is reset to `[owner]` when a proposal ends by reaching its vote limit. Termination by the owner closes the proposal but does not reset that array.
-- `create` is permissionless in the current version: any address can open a new proposal. Enforcing owner-only creation would require adding `onlyOwner` to `create` and updating the corresponding unit test.
 - Known limitations / future work: no timelock on owner actions, no delegation, and no snapshotting of voting power (the model is one address, one vote).
 - This contract has not been audited. Do not use it with real funds.
 

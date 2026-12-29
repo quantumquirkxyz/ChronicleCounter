@@ -43,21 +43,25 @@ contract ProposalContractTest {
         proposal = new ProposalContract(); // owner = this test contract
     }
 
-    /// (a) Access control of `create`.
-    ///
-    /// SPEC ASKED FOR: "create() only callable by owner; reverts for non-owner".
-    ///
-    /// DOCUMENTED DEVIATION: the contract's `create` has NO `onlyOwner` modifier, so a non-owner
-    /// call SUCCEEDS. Adding `onlyOwner` would alter existing contract behavior, which this task
-    /// forbids (scaffolding/documentation only), so this test asserts the ACTUAL current behavior
-    /// and keeps the suite green. To enforce owner-only creation: add `onlyOwner` to `create` in
-    /// contracts/ProposalContract.sol and flip the assertion below to `require(reverted, ...)`.
-    function test_create_callableByNonOwner_currentBehavior() public {
+    /// (a) Access control of `create`: only the owner may call it, non-owners revert.
+    function test_create_revertsForNonOwner() public {
         Caller caller = new Caller();
-        caller.callCreate(proposal, "Opened By Anyone", "Permissionless creation", 3);
+        bool reverted;
+        try caller.callCreate(proposal, "Opened By Anyone", "Should not be stored", 3) {
+            reverted = false;
+        } catch {
+            reverted = true;
+        }
+        require(reverted, "non-owner create must revert");
 
+        // The failed attempt must not have consumed an id or stored anything.
+        require(keccak256(bytes(proposal.getCurrentProposal().title)) == keccak256(bytes("")), "no proposal stored");
+        require(proposal.getProposal(1).is_active == false, "id 1 never created");
+
+        // The owner can create, and the proposal lands on id 1.
+        proposal.create("Owner Created", "Stored by the owner", 3);
         ProposalContract.Proposal memory stored = proposal.getCurrentProposal();
-        require(keccak256(bytes(stored.title)) == keccak256(bytes("Opened By Anyone")), "title stored");
+        require(keccak256(bytes(stored.title)) == keccak256(bytes("Owner Created")), "title stored");
         require(stored.total_vote_to_end == 3, "vote limit stored");
         require(stored.is_active == true, "proposal active");
     }
