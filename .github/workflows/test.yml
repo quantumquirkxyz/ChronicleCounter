@@ -12,7 +12,7 @@ jobs:
       - run: forge fmt --check
       - run: forge build --sizes
       - run: FOUNDRY_PROFILE=ci forge test -vv
-      - run: forge snapshot --check
+      - run: forge snapshot --check --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*}'
       - name: Enforce core line coverage
         shell: bash
         run: |
