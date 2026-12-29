@@ -5,10 +5,13 @@ import {Test} from "forge-std/Test.sol";
 import {MarketData} from "../../contracts/quant/data/MarketData.sol";
 
 contract MarketDataHarness {
-    function validate(MarketData.Observation memory observation, bytes32 instrument, bytes32 quote, bytes32 source, uint256 nowTimestamp)
-        external
-        pure
-    {
+    function validate(
+        MarketData.Observation memory observation,
+        bytes32 instrument,
+        bytes32 quote,
+        bytes32 source,
+        uint256 nowTimestamp
+    ) external pure {
         MarketData.validate(observation, instrument, quote, source, nowTimestamp);
     }
 
