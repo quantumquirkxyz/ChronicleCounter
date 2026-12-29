@@ -30,7 +30,7 @@ before any public announcement.
 
 In scope:
 
-- `contracts/ProposalContract.sol` — the proposal voting contract, including its access control,
+- `contracts/core/ProposalContract.sol` — the proposal voting contract, including its access control,
   voting rule, proposal lifecycle, and emitted events.
 - The Foundry test suite, deployment script, and CI configuration in this repository.
 
