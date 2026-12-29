@@ -17,6 +17,12 @@ contract FixedPointMathHarness {
 contract FixedPointMathTest is Test {
     using FixedPointMath for uint256;
 
+    FixedPointMathHarness private harness;
+
+    function setUp() public {
+        harness = new FixedPointMathHarness();
+    }
+
     function testMulWadDown() public {
         assertEq(FixedPointMath.mulWadDown(2e18, 3e18), 6e18);
         assertEq(FixedPointMath.mulWadDown(15e17, 2e17), 3e17);
