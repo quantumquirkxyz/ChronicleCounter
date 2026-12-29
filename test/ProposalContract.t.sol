@@ -268,4 +268,31 @@ contract ProposalContractTest {
             a.current_state == b.current_state &&
             a.is_active == b.is_active;
     }
+
+    /// (k) Fuzz test for the custom voting rule: a proposal passes if and only if
+    ///     `approve * 2 > approve + reject + pass`, and returns false when no votes were cast
+    ///     (approve, reject and pass all zero). Reject and pass votes both count against approval.
+    ///     Seeds are bounded to 0..3 per counter so a run casts at most nine votes, keeping the
+    ///     suite deterministic and fast.
+    function testFuzz_customRule_matchesStrictMajorityFormula(uint256 approveSeed, uint256 rejectSeed, uint256 passSeed) public {
+        uint256 approve = approveSeed % 4;
+        uint256 reject = rejectSeed % 4;
+        uint256 pass = passSeed % 4;
+
+        proposal.create("Fuzzed Rule", "Fuzzed vote counts", 100);
+        _castVotes(proposal, 1, approve);
+        _castVotes(proposal, 2, reject);
+        _castVotes(proposal, 0, pass);
+
+        uint256 total = approve + reject + pass;
+        bool expected = total > 0 && approve * 2 > total;
+        require(proposal.getCurrentProposal().current_state == expected, "custom rule violated");
+    }
+
+    function _castVotes(ProposalContract target, uint8 choice, uint256 times) internal {
+        for (uint256 i = 0; i < times; i++) {
+            Voter voter = new Voter();
+            voter.doVote(target, choice);
+        }
+    }
 }
