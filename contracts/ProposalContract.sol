@@ -157,7 +157,7 @@ contract ProposalContract {
     // Calculates the current state of the active proposal using a custom rule:
     // a proposal passes only if approve votes form a strict majority of all cast votes.
     // Reject and pass votes both count against approval.
-    function calculateCurrentState() private view returns(bool) {
+    function calculateCurrentState() private view returns (bool) {
         Proposal storage proposal = proposal_history[counter];
 
         uint256 approve = proposal.approve;
@@ -195,7 +195,7 @@ contract ProposalContract {
     /// @dev Reads `proposal_history` at the current `counter` key; before the first `create` call
     ///      this returns the zero-initialized struct.
     /// @return The full Proposal struct of the current proposal.
-    function getCurrentProposal() external view returns(Proposal memory) {
+    function getCurrentProposal() external view returns (Proposal memory) {
         return proposal_history[counter];
     }
 
@@ -203,7 +203,7 @@ contract ProposalContract {
     /// @dev Reads `proposal_history` at the given id; ids start at 1 after the first `create` call.
     /// @param number The proposal id to fetch.
     /// @return The full Proposal struct stored under that id.
-    function getProposal(uint256 number) external view returns(Proposal memory) {
+    function getProposal(uint256 number) external view returns (Proposal memory) {
         return proposal_history[number];
     }
 }

@@ -105,7 +105,9 @@ contract ProposalContractTest {
 
         // ...and a second create increments the counter to 2.
         proposal.create("Second Proposal", "Second description", 9);
-        require(keccak256(bytes(proposal.getProposal(2).title)) == keccak256(bytes("Second Proposal")), "counter -> id 2");
+        require(
+            keccak256(bytes(proposal.getProposal(2).title)) == keccak256(bytes("Second Proposal")), "counter -> id 2"
+        );
         require(keccak256(bytes(proposal.getProposal(1).title)) == keccak256(bytes("First Proposal")), "id 1 unchanged");
     }
 
@@ -282,16 +284,15 @@ contract ProposalContractTest {
         require(reverted, "non-owner setOwner must revert");
     }
 
-    function _sameProposal(ProposalContract.Proposal memory a, ProposalContract.Proposal memory b) internal pure returns (bool) {
-        return
-            keccak256(bytes(a.title)) == keccak256(bytes(b.title)) &&
-            keccak256(bytes(a.description)) == keccak256(bytes(b.description)) &&
-            a.approve == b.approve &&
-            a.reject == b.reject &&
-            a.pass == b.pass &&
-            a.total_vote_to_end == b.total_vote_to_end &&
-            a.current_state == b.current_state &&
-            a.is_active == b.is_active;
+    function _sameProposal(ProposalContract.Proposal memory a, ProposalContract.Proposal memory b)
+        internal
+        pure
+        returns (bool)
+    {
+        return keccak256(bytes(a.title)) == keccak256(bytes(b.title))
+            && keccak256(bytes(a.description)) == keccak256(bytes(b.description)) && a.approve == b.approve
+            && a.reject == b.reject && a.pass == b.pass && a.total_vote_to_end == b.total_vote_to_end
+            && a.current_state == b.current_state && a.is_active == b.is_active;
     }
 
     /// (k) Fuzz test for the custom voting rule: a proposal passes if and only if
@@ -299,7 +300,9 @@ contract ProposalContractTest {
     ///     (approve, reject and pass all zero). Reject and pass votes both count against approval.
     ///     Seeds are bounded to 0..3 per counter so a run casts at most nine votes, keeping the
     ///     suite deterministic and fast.
-    function testFuzz_customRule_matchesStrictMajorityFormula(uint256 approveSeed, uint256 rejectSeed, uint256 passSeed) public {
+    function testFuzz_customRule_matchesStrictMajorityFormula(uint256 approveSeed, uint256 rejectSeed, uint256 passSeed)
+        public
+    {
         uint256 approve = approveSeed % 4;
         uint256 reject = rejectSeed % 4;
         uint256 pass = passSeed % 4;
