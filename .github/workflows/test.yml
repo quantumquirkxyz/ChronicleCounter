@@ -6,7 +6,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: foundry-rs/foundry-toolchain@v1
         with: {version: v1.11.0}
       - run: forge fmt --check
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {contents: read, security-events: write}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: crytic/slither-action@v0.4.2
         with: {target: ., solc-version: "0.8.18", fail-on: medium, sarif: results.sarif}
       - uses: github/codeql-action/upload-sarif@v3
