@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.18;
 
+/**
+ * @title ProposalContract
+ * @notice Owner-driven proposal voting: proposals carry a short title and a longer description,
+ *         participants vote approve (1), reject (2), or pass (0), and each proposal ends when its
+ *         vote limit is reached or when the owner terminates it.
+ * @dev A proposal's `current_state` is computed by a custom strict-majority rule implemented in
+ *      `calculateCurrentState`: a proposal passes only if `approve * 2 > approve + reject + pass`,
+ *      and returns false when no votes have been cast. Reject and pass votes both count against
+ *      approval. Voting is guarded by the `active` and `newVoter` modifiers, and the owner can
+ *      terminate an active proposal with `terminateProposal`.
+ */
 contract ProposalContract {
     address owner;
     uint256 private counter;
@@ -39,17 +50,35 @@ contract ProposalContract {
         _;
     }
 
+    /// @notice Transfers ownership of the contract to a new address.
+    /// @dev Restricted to the current owner by the `onlyOwner` modifier.
+    /// @param new_owner The address that becomes the new owner.
     function setOwner(address new_owner) external onlyOwner {
         owner = new_owner;
     }
 
     // Creates a new proposal with a title, description, and vote limit,
     // then stores it in proposal_history under the incremented counter id.
+    /// @notice Creates a new proposal with a title, a description, and a vote limit.
+    /// @dev Increments the internal `counter` and stores the proposal in `proposal_history` under
+    ///      the incremented counter id. The new proposal starts with zero votes,
+    ///      `current_state = false`, and `is_active = true`. This function is not restricted to
+    ///      the owner: any address may call it.
+    /// @param _title Short title of the proposal, used for quick identification.
+    /// @param _description Longer description of the proposal.
+    /// @param _total_vote_to_end Total number of counted votes after which the proposal ends.
     function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end) external {
         counter += 1;
         proposal_history[counter] = Proposal(_title, _description, 0, 0, 0, _total_vote_to_end, false, true);
     }
 
+    /// @notice Casts a vote on the current proposal: 1 = approve, 2 = reject, 0 = pass.
+    /// @dev Guarded by `active` (the current proposal must still be active) and `newVoter` (an
+    ///      address may vote only once per voting round). After each counted vote the proposal's
+    ///      `current_state` is recomputed with `calculateCurrentState`. When the last allowed vote
+    ///      is cast, the proposal is deactivated and `voted_addresses` resets to `[owner]`. A
+    ///      `choice` outside 0/1/2 still records the caller in `voted_addresses` but counts no vote.
+    /// @param choice The vote choice: 1 = approve, 2 = reject, 0 = pass/abstain.
     function vote(uint8 choice) external active newVoter(msg.sender) {
         Proposal storage proposal = proposal_history[counter];
         uint256 total_vote = proposal.approve + proposal.reject + proposal.pass;
@@ -72,6 +101,10 @@ contract ProposalContract {
         }
     }
 
+    /// @notice Deactivates the current proposal so that no further votes can be cast.
+    /// @dev Restricted to the owner by `onlyOwner` and requires the proposal to still be active
+    ///      via `active`. Vote counters and `current_state` are left untouched, and
+    ///      `voted_addresses` is not reset by this path.
     function terminateProposal() external onlyOwner active {
         proposal_history[counter].is_active = false;
     }
@@ -99,6 +132,11 @@ contract ProposalContract {
         }
     }
 
+    /// @notice Checks whether an address has already voted in the current voting round.
+    /// @dev Scans the `voted_addresses` array. The array is reset to `[owner]` when a proposal
+    ///      ends by reaching its vote limit; it is not reset by `terminateProposal`.
+    /// @param _address The address to look up.
+    /// @return True if the address is present in `voted_addresses`, false otherwise.
     function isVoted(address _address) public view returns (bool) {
         for (uint256 i = 0; i < voted_addresses.length; i++) {
             if (voted_addresses[i] == _address) {
@@ -108,10 +146,18 @@ contract ProposalContract {
         return false;
     }
 
+    /// @notice Returns the proposal that is currently being voted on.
+    /// @dev Reads `proposal_history` at the current `counter` key; before the first `create` call
+    ///      this returns the zero-initialized struct.
+    /// @return The full Proposal struct of the current proposal.
     function getCurrentProposal() external view returns(Proposal memory) {
         return proposal_history[counter];
     }
 
+    /// @notice Returns a stored proposal by its id.
+    /// @dev Reads `proposal_history` at the given id; ids start at 1 after the first `create` call.
+    /// @param number The proposal id to fetch.
+    /// @return The full Proposal struct stored under that id.
     function getProposal(uint256 number) external view returns(Proposal memory) {
         return proposal_history[number];
     }
