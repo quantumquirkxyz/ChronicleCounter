@@ -30,6 +30,18 @@ contract ProposalContract {
     mapping(uint256 => Proposal) proposal_history; // Recordings of previous proposals
     address[] private voted_addresses;
 
+    // Emitted when a new proposal is stored in proposal_history.
+    event ProposalCreated(uint256 indexed id, address indexed creator, string title, uint256 total_vote_to_end);
+
+    // Emitted when a vote is counted on the current proposal.
+    event Voted(uint256 indexed proposalId, address indexed voter, uint8 choice, uint256 totalVotes);
+
+    // Emitted when the owner deactivates the current proposal.
+    event ProposalTerminated(uint256 indexed proposalId, address indexed terminatedBy);
+
+    // Emitted when ownership of the contract is transferred.
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
     constructor() {
         owner = msg.sender;
         voted_addresses.push(msg.sender);
@@ -54,7 +66,9 @@ contract ProposalContract {
     /// @dev Restricted to the current owner by the `onlyOwner` modifier.
     /// @param new_owner The address that becomes the new owner.
     function setOwner(address new_owner) external onlyOwner {
+        address previous_owner = owner;
         owner = new_owner;
+        emit OwnershipTransferred(previous_owner, new_owner);
     }
 
     // Creates a new proposal with a title, description, and vote limit,
@@ -70,6 +84,7 @@ contract ProposalContract {
     function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end) external {
         counter += 1;
         proposal_history[counter] = Proposal(_title, _description, 0, 0, 0, _total_vote_to_end, false, true);
+        emit ProposalCreated(counter, msg.sender, _title, _total_vote_to_end);
     }
 
     /// @notice Casts a vote on the current proposal: 1 = approve, 2 = reject, 0 = pass.
@@ -95,6 +110,8 @@ contract ProposalContract {
             proposal.current_state = calculateCurrentState();
         }
 
+        emit Voted(counter, msg.sender, choice, proposal.approve + proposal.reject + proposal.pass);
+
         if ((proposal.total_vote_to_end - total_vote == 1) && (choice == 1 || choice == 2 || choice == 0)) {
             proposal.is_active = false;
             voted_addresses = [owner];
@@ -107,6 +124,7 @@ contract ProposalContract {
     ///      `voted_addresses` is not reset by this path.
     function terminateProposal() external onlyOwner active {
         proposal_history[counter].is_active = false;
+        emit ProposalTerminated(counter, msg.sender);
     }
 
     // Calculates the current state of the active proposal using a custom rule:
