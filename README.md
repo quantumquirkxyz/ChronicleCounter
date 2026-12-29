@@ -19,6 +19,34 @@
 - **Why the voting rule is a strict majority:** a proposal passes only if `approve * 2 > approve + reject + pass`, and returns `false` when total votes are zero. Reject and pass votes both count against approval. This rule is a single arithmetic comparison that is trivial to audit, it is deterministic (no ties, no rounding, no time-based effects), and it cannot be diluted by a large number of pass votes, because every non-approve vote increases the required approve threshold. A worked example lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Access control model:** ownership powers are restricted to the owner through `onlyOwner` — `create` opens a proposal, `setOwner` transfers ownership and `terminateProposal` closes the active proposal. Voting is guarded by the `active` modifier (the current proposal must still be active) and the `newVoter` modifier (one vote per address per round). This keeps proposal creation owner-only, matching the owner-centric governance model.
 
+## Access Control Matrix
+
+| Function | Owner | Any address |
+|-------------------|-------|-------------|
+| create            |  ✔   |      ✘      |
+| vote              |  ✘¹  |      ✔²     |
+| terminateProposal |  ✔   |      ✘      |
+| setOwner          |  ✔   |      ✘      |
+| isVoted           |  ✔   |      ✔      |
+| getCurrentProposal|  ✔   |      ✔      |
+| getProposal       |  ✔   |      ✔      |
+
+¹ The owner address is pushed into `voted_addresses` by the constructor and the array is only ever
+reset to `[owner]`, so `vote` always reverts for the registered owner with
+`"Address has already voted"`. Ownership transferred with `setOwner` does not change that list: a
+new owner who has not voted yet can vote, while the original owner still cannot.
+² Any address may vote, provided the current proposal is still active (`active` modifier) and that
+address has not voted in the current round (`newVoter` modifier).
+
+Why each restricted function is restricted:
+
+- **`create`** — only the owner may open proposals, so the agenda cannot be spammed by arbitrary
+  addresses and every proposal carries the owner's intent.
+- **`terminateProposal`** — closing a live vote would silently decide its outcome, so the owner
+  alone may end a proposal (it must also still be active).
+- **`setOwner`** — transferring ownership hands over every owner power at once, so only the current
+  owner may perform it.
+
 ## Security Assumptions and Limitations
 
 - The owner is trusted to create, terminate and transfer ownership; all three actions are enforced on-chain by the `onlyOwner` modifier.
