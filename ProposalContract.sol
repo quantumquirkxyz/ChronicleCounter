@@ -2,9 +2,9 @@
 pragma solidity ^0.8.18;
 
 contract ProposalContract {
+    uint256 private counter;
 
     struct Proposal {
-        // Short title for the proposal, used to identify it quickly in addition to its longer description
         string title; // Short title of the proposal for quick identification
         string description; // Description of the proposal
         uint256 approve; // Number of approve votes
@@ -16,4 +16,11 @@ contract ProposalContract {
     }
 
     mapping(uint256 => Proposal) proposal_history; // Recordings of previous proposals
+
+    // Creates a new proposal with a title, description, and vote limit,
+    // then stores it in proposal_history under the incremented counter id.
+    function create(string calldata _title, string calldata _description, uint256 _total_vote_to_end) external {
+        counter += 1;
+        proposal_history[counter] = Proposal(_title, _description, 0, 0, 0, _total_vote_to_end, false, true);
+    }
 }
