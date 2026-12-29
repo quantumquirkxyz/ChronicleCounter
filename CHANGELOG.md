@@ -73,3 +73,7 @@ Initial release of the proposal voting contract.
 - `isVoted(address)` membership query over `voted_addresses`.
 - Foundry configuration (`foundry.toml`), unit and fuzz test suite, deployment script, GitHub
   Actions workflow, MIT `LICENSE`, and `.gitignore`.
+
+## 0.2.0
+
+Breaking API redesign: explicit proposal IDs, VoteChoice/ProposalStatus enums, custom errors, O(1) voter mapping, lifecycle events, and two-step ownership.
