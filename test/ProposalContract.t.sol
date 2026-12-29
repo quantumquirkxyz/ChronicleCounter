@@ -42,8 +42,8 @@ contract Voter {
     }
 }
 
-/// @notice Unit tests for ProposalContract (a)-(j). A fuzz test for the custom voting rule lives
-///         in the `testFuzz_*` function below.
+/// @notice Unit tests for ProposalContract (a)-(j). Fuzz tests for the custom voting rule live
+///         in the `testFuzz_*` functions below.
 /// @dev Plain Solidity tests: assertions use `require`, reverts are checked with `try/catch`, and
 ///      independent addresses are simulated with helper contracts instead of `vm.prank`, so the
 ///      suite does not depend on forge-std.
@@ -480,6 +480,37 @@ contract ProposalContractTest {
         uint256 total = approve + reject + pass;
         if (approve * 2 <= total) {
             require(proposal.getCurrentProposal().current_state == false, "marked passed without a strict majority");
+        }
+    }
+
+    /// Sequence invariant: across an arbitrary fuzzed sequence of votes, checked after EVERY
+    /// single vote, the proposal may only ever be marked passed while
+    /// `approve * 2 > approve + reject + pass` holds.
+    ///
+    /// The sequence is derived from one fuzz seed (length 1..6, choice = hash(seed, i) % 3), the
+    /// vote limit equals the sequence length so the final vote exercises the auto-deactivation
+    /// path, and every vote comes from a freshly deployed `Voter` because `newVoter` allows one
+    /// vote per address per round.
+    function testFuzz_invariant_neverPassedWithoutStrictMajorityAcrossVoteSequence(uint256 seed) public {
+        uint256 length = (seed % 6) + 1;
+        proposal.create("Sequence Invariant", "Re-checked after every counted vote", length);
+
+        for (uint256 i = 0; i < length; i++) {
+            uint8 choice = uint8(uint256(keccak256(abi.encode(seed, i))) % 3);
+            Voter voter = new Voter();
+            voter.doVote(proposal, choice);
+
+            ProposalContract.Proposal memory current = proposal.getCurrentProposal();
+            uint256 total = current.approve + current.reject + current.pass;
+
+            // Every vote of the sequence is counted exactly once.
+            require(total == i + 1, "vote not counted");
+            // The cached state always equals the strict-majority rule...
+            require(current.current_state == (current.approve * 2 > total), "state diverged from rule");
+            // ...so a passed proposal can never coexist with `approve * 2 <= total`.
+            require(!current.current_state || current.approve * 2 > total, "passed without strict majority");
+            // The proposal closes exactly when the vote limit is reached, not before.
+            require(current.is_active == (i + 1 < length), "unexpected activation state");
         }
     }
 
