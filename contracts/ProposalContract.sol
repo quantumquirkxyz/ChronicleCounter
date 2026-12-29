@@ -30,16 +30,37 @@ contract ProposalContract {
     mapping(uint256 => Proposal) proposal_history; // Recordings of previous proposals
     address[] private voted_addresses;
 
-    // Emitted when a new proposal is stored in proposal_history.
+    /// @notice Emitted when a new proposal is created.
+    /// @dev Emitted by `create` after the proposal is stored in `proposal_history`, so `id` is
+    ///      the counter value assigned to that proposal and `creator` is `msg.sender`.
+    /// @param id The id assigned to the newly created proposal.
+    /// @param creator The address that created the proposal.
+    /// @param title The short title stored with the proposal.
+    /// @param total_vote_to_end The vote limit at which the proposal auto-deactivates.
     event ProposalCreated(uint256 indexed id, address indexed creator, string title, uint256 total_vote_to_end);
 
-    // Emitted when a vote is counted on the current proposal.
+    /// @notice Emitted when a vote is counted on the current proposal.
+    /// @dev Emitted by `vote` after the vote counters are updated and before the deactivation
+    ///      check, so `totalVotes` already includes this vote. An invalid `choice` leaves the
+    ///      counters unchanged but still emits this event with the unchanged total.
+    /// @param proposalId The id of the proposal that was voted on.
+    /// @param voter The address that cast the vote.
+    /// @param choice The submitted choice: 1 = approve, 2 = reject, 0 = pass.
+    /// @param totalVotes The sum of approve, reject and pass after this vote.
     event Voted(uint256 indexed proposalId, address indexed voter, uint8 choice, uint256 totalVotes);
 
-    // Emitted when the owner deactivates the current proposal.
+    /// @notice Emitted when the owner terminates the current proposal.
+    /// @dev Emitted by `terminateProposal` after `is_active` is set to false. Vote counters and
+    ///      `voted_addresses` are left unchanged on this path.
+    /// @param proposalId The id of the terminated proposal.
+    /// @param terminatedBy The owner address that terminated the proposal.
     event ProposalTerminated(uint256 indexed proposalId, address indexed terminatedBy);
 
-    // Emitted when ownership of the contract is transferred.
+    /// @notice Emitted when ownership of the contract is transferred.
+    /// @dev Emitted by `setOwner` after the `owner` state variable has been updated. The
+    ///      constructor does not emit this event; the initial owner is the deploying account.
+    /// @param previousOwner The address that owned the contract before the transfer.
+    /// @param newOwner The address that owns the contract after the transfer.
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
     constructor() {
