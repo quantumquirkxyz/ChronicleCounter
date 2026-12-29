@@ -30,8 +30,7 @@ analysis.
    forge test -vv
    ```
 
-No additional dependencies are required: the repository intentionally vendors nothing, so there is
-no `lib/` directory to install.
+No third-party Solidity runtime dependencies are required. The `lib/forge-std` submodule is used only by development, tests, and scripts.
 
 ## Formatting
 
