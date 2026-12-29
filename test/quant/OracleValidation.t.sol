@@ -13,14 +13,7 @@ contract OracleValidationHarness {
         uint256 minAnswer,
         uint256 maxAnswer
     ) external pure {
-        OracleValidation.validate(
-            price,
-            nowTimestamp,
-            maxAge,
-            expectedDecimals,
-            minAnswer,
-            maxAnswer
-        );
+        OracleValidation.validate(price, nowTimestamp, maxAge, expectedDecimals, minAnswer, maxAnswer);
     }
 }
 
@@ -32,28 +25,24 @@ contract OracleValidationTest is Test {
     }
 
     function testAcceptsFreshCompleteRound() public {
-        OracleValidation.Price memory price =
-            OracleValidation.Price(50_000e8, 8, 100, 3, 3);
+        OracleValidation.Price memory price = OracleValidation.Price(50_000e8, 8, 100, 3, 3);
         harness.validate(price, 150, 60, 8, 1, 100_000e8);
     }
 
     function testRejectsIncompleteRound() public {
-        OracleValidation.Price memory price =
-            OracleValidation.Price(50_000e8, 8, 100, 3, 2);
+        OracleValidation.Price memory price = OracleValidation.Price(50_000e8, 8, 100, 3, 2);
         vm.expectRevert(OracleValidation.InvalidRound.selector);
         harness.validate(price, 150, 60, 8, 1, 100_000e8);
     }
 
     function testRejectsStalePrice() public {
-        OracleValidation.Price memory price =
-            OracleValidation.Price(50_000e8, 8, 100, 3, 3);
+        OracleValidation.Price memory price = OracleValidation.Price(50_000e8, 8, 100, 3, 3);
         vm.expectRevert(OracleValidation.StaleObservation.selector);
         harness.validate(price, 200, 60, 8, 1, 100_000e8);
     }
 
     function testRejectsOutOfRangePrice() public {
-        OracleValidation.Price memory price =
-            OracleValidation.Price(1, 8, 100, 3, 3);
+        OracleValidation.Price memory price = OracleValidation.Price(1, 8, 100, 3, 3);
         vm.expectRevert(OracleValidation.PriceOutOfBounds.selector);
         harness.validate(price, 150, 60, 8, 100e8, 100_000e8);
     }
