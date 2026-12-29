@@ -59,14 +59,21 @@ Why each restricted function is restricted:
 ## Repository Structure
 
 > `contracts/legacy/ChronicleCounter.sol` is a legacy standalone counter contract kept for historical reference only; it is not covered by the test suite or the deployment script.
+> `contracts/libraries/` is an empty folder (kept by a `.gitkeep`) reserved for pure/helper logic extracted from the contract in the future; there is no helper logic to move there yet.
 
 ```
 .
 ├── contracts/
-│   ├── ProposalContract.sol           # Main voting contract (Solidity ^0.8.18)
+│   ├── core/
+│   │   └── ProposalContract.sol       # Main voting contract (Solidity ^0.8.18)
+│   ├── interfaces/
+│   │   └── IProposalContract.sol      # External interface: struct, events, function signatures
+│   ├── libraries/
+│   │   └── .gitkeep                   # Reserved for future extracted helper logic
 │   └── legacy/
 │       └── ChronicleCounter.sol       # Legacy standalone counter (historical reference)
 ├── test/
+│   ├── GasSnapshot.t.sol              # Gas snapshot tests for create/vote/terminate/setOwner
 │   └── ProposalContract.t.sol         # Foundry unit, event, access-control and fuzz tests
 ├── script/
 │   └── Deploy.s.sol                   # Foundry deployment script (RPC_URL / PRIVATE_KEY from env)
@@ -76,12 +83,13 @@ Why each restricted function is restricted:
 │   └── workflows/
 │       └── test.yml                   # CI: fmt check, build, tests, coverage, Slither
 ├── .editorconfig                      # Editor settings (4-space Solidity indent, LF)
+├── .gas-snapshot                      # Committed gas snapshot written by `forge snapshot`
 ├── .gitignore                         # Ignores out/, cache/, broadcast/, .env, node_modules/
 ├── CHANGELOG.md                       # Keep a Changelog format
 ├── CODE_OF_CONDUCT.md                 # Contributor Covenant v2.1
 ├── CONTRIBUTING.md                    # Development workflow and PR expectations
 ├── LICENSE                            # MIT license
-├── Makefile                           # build / test / coverage / fmt / slither / clean
+├── Makefile                           # build / test / coverage / gas-report / snapshot / fmt / slither / clean
 ├── README.md
 ├── SECURITY.md                        # Private vulnerability reporting and scope
 └── foundry.toml                       # Foundry config (solc 0.8.18, fmt rules)
@@ -120,14 +128,37 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for formatting, testing and pull-request 
 ```bash
 forge test -vv               # run the full test suite with verbose output
 forge coverage               # print a coverage summary (informational, no threshold enforced)
+forge snapshot               # re-run the suite and rewrite .gas-snapshot
 make test                    # same as forge test -vv, via the Makefile
 ```
 
 The suite covers proposal creation and its access control, vote counting for all three choices,
 double-voting and inactive-proposal reverts, auto-deactivation at the vote limit, event emission
-for all four events, getter behaviour, and two fuzz tests for the strict-majority rule.
+for all four events, getter behaviour, and three fuzz tests for the strict-majority rule — two
+count-based ones and a sequence invariant that re-checks the rule after every vote of a fuzzed
+vote sequence.
 
 Run `forge fmt` before committing to satisfy the formatting check that CI enforces.
+
+## Gas Snapshots
+
+A committed [`.gas-snapshot`](.gas-snapshot) records the gas used by every test, so gas
+regressions show up as a diff in pull requests.
+
+```bash
+forge snapshot               # re-run all tests and rewrite .gas-snapshot
+forge test --gas-report      # per-function gas table (min/avg/max per function)
+make snapshot                # same as forge snapshot, via the Makefile
+make gas-report              # same as forge test --gas-report, via the Makefile
+```
+
+The snapshot file lives at the repository root (`.gas-snapshot`) and is committed. The four
+`test_gas_*` tests in [`test/GasSnapshot.t.sol`](test/GasSnapshot.t.sol) isolate one
+state-changing call each — `create`, `vote`, `terminateProposal`, and `setOwner` — so their
+entries are directly comparable between runs; the prerequisite proposal for `vote` and
+`terminateProposal` is created in `setUp`, whose gas is excluded from the recorded value.
+
+To review a change, run `forge snapshot` and inspect `git diff .gas-snapshot`.
 
 ## Static Analysis
 
@@ -151,7 +182,7 @@ make slither
 Deploy manually via Remix + MetaMask:
 
 1. Open https://remix.ethereum.org.
-2. Create `contracts/ProposalContract.sol` in the Remix file explorer and paste the file from this repository.
+2. Create `contracts/core/ProposalContract.sol` in the Remix file explorer and paste the file from this repository.
 3. Compile with Solidity 0.8.18.
 4. In **Deploy & Run Transactions**, select **Injected Provider - MetaMask**.
 5. Switch MetaMask to an EVM-compatible testnet (for example Ethereum Sepolia or BNB Chain Testnet).
@@ -192,7 +223,7 @@ workflow, commit conventions, and pull-request expectations, and
 ## Security
 
 This contract is unaudited and must not be used with real funds. To report a vulnerability
-privorarily, use GitHub Security Advisories as described in [SECURITY.md](SECURITY.md) — please
+privately, use GitHub Security Advisories as described in [SECURITY.md](SECURITY.md) — please
 do not open a public issue.
 
 ## Changelog
