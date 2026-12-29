@@ -41,8 +41,8 @@ contract ProposalContract {
 
     /// @notice Emitted when a vote is counted on the current proposal.
     /// @dev Emitted by `vote` after the vote counters are updated and before the deactivation
-    ///      check, so `totalVotes` already includes this vote. An invalid `choice` leaves the
-    ///      counters unchanged but still emits this event with the unchanged total.
+    ///      check, so `totalVotes` already includes this vote. Invalid choices revert before this
+    ///      point, so the event only ever carries a counted 0, 1 or 2 choice.
     /// @param proposalId The id of the proposal that was voted on.
     /// @param voter The address that cast the vote.
     /// @param choice The submitted choice: 1 = approve, 2 = reject, 0 = pass.
@@ -113,12 +113,15 @@ contract ProposalContract {
 
     /// @notice Casts a vote on the current proposal: 1 = approve, 2 = reject, 0 = pass.
     /// @dev Guarded by `active` (the current proposal must still be active) and `newVoter` (an
-    ///      address may vote only once per voting round). After each counted vote the proposal's
-    ///      `current_state` is recomputed with `calculateCurrentState`. When the last allowed vote
-    ///      is cast, the proposal is deactivated and `voted_addresses` resets to `[owner]`. A
-    ///      `choice` outside 0/1/2 still records the caller in `voted_addresses` but counts no vote.
+    ///      address may vote only once per voting round). Any `choice` outside 0/1/2 reverts
+    ///      before the caller is recorded, so an invalid choice can never burn a voter's single
+    ///      vote. After each counted vote the proposal's `current_state` is recomputed with
+    ///      `calculateCurrentState`. When the last allowed vote is cast, the proposal is
+    ///      deactivated and `voted_addresses` resets to `[owner]`.
     /// @param choice The vote choice: 1 = approve, 2 = reject, 0 = pass/abstain.
     function vote(uint8 choice) external active newVoter(msg.sender) {
+        require(choice <= 2, "Invalid vote choice");
+
         Proposal storage proposal = proposal_history[counter];
         uint256 total_vote = proposal.approve + proposal.reject + proposal.pass;
         voted_addresses.push(msg.sender);

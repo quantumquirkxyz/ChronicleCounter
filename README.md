@@ -14,6 +14,7 @@
 
 - The owner is trusted to create, terminate and transfer ownership; all three actions are enforced on-chain by the `onlyOwner` modifier.
 - Voter uniqueness is tracked in the `voted_addresses` array and is reset to `[owner]` when a proposal ends by reaching its vote limit. Termination by the owner closes the proposal but does not reset that array.
+- Invalid vote choices: `vote` reverts on any `choice` outside `0`, `1` and `2`. This was added during hardening — previously an out-of-range choice was silently accepted, recorded the caller in `voted_addresses` and burned that address's single allowed vote without counting anything.
 - Known limitations / future work: no timelock on owner actions, no delegation, and no snapshotting of voting power (the model is one address, one vote).
 - This contract has not been audited. Do not use it with real funds.
 
