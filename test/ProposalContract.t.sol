@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.18;
 
-import {ProposalContract} from "../contracts/ProposalContract.sol";
+import {ProposalContract} from "../contracts/core/ProposalContract.sol";
 
 /// @notice Minimal subset of Foundry's cheatcode interface used by this suite, so event emission
 ///         assertions work without vendoring forge-std into the repository.
