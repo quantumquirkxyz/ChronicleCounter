@@ -38,29 +38,13 @@ contract MarketDataTest is Test {
     }
 
     function testRejectsStaleObservation() public {
-        MarketData.Observation memory observation = MarketData.Observation(
-            INSTRUMENT,
-            QUOTE,
-            SOURCE,
-            1e8,
-            8,
-            100,
-            200
-        );
+        MarketData.Observation memory observation = MarketData.Observation(INSTRUMENT, QUOTE, SOURCE, 1e8, 8, 100, 200);
         vm.expectRevert(MarketData.StaleObservation.selector);
         harness.validate(observation, INSTRUMENT, QUOTE, SOURCE, 200);
     }
 
     function testRejectsIdentityMismatch() public {
-        MarketData.Observation memory observation = MarketData.Observation(
-            INSTRUMENT,
-            QUOTE,
-            SOURCE,
-            1e8,
-            8,
-            100,
-            200
-        );
+        MarketData.Observation memory observation = MarketData.Observation(INSTRUMENT, QUOTE, SOURCE, 1e8, 8, 100, 200);
         vm.expectRevert(MarketData.InvalidInstrument.selector);
         harness.validate(observation, keccak256("ETH/USD"), QUOTE, SOURCE, 150);
     }
