@@ -33,11 +33,7 @@ interface IWorkflowDefinitionRegistry {
         address indexed publisher
     );
 
-    event DefinitionDeprecated(
-        bytes32 indexed definitionId,
-        uint64 indexed version,
-        address indexed deprecatedBy
-    );
+    event DefinitionDeprecated(bytes32 indexed definitionId, uint64 indexed version, address indexed deprecatedBy);
 
     function publishDefinition(
         bytes32 definitionId,
@@ -49,10 +45,7 @@ interface IWorkflowDefinitionRegistry {
 
     function deprecateDefinition(bytes32 definitionId, uint64 version) external;
 
-    function getDefinition(bytes32 definitionId, uint64 version)
-        external
-        view
-        returns (DefinitionVersion memory);
+    function getDefinition(bytes32 definitionId, uint64 version) external view returns (DefinitionVersion memory);
 
     function isPublished(bytes32 definitionId, uint64 version) external view returns (bool);
 }
