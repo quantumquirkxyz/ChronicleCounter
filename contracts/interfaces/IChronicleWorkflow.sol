@@ -6,6 +6,8 @@ interface IChronicleWorkflow {
         bytes32 definitionId;
         bytes32 initialState;
         bytes32 definitionHash;
+        bytes32 extensionId;
+        uint64 extensionVersion;
         uint64 version;
         address publisher;
         bool restricted;
@@ -13,6 +15,7 @@ interface IChronicleWorkflow {
 
     struct Instance {
         bytes32 definitionId;
+        uint64 definitionVersion;
         bytes32 state;
         address creator;
         uint64 createdAt;
@@ -23,6 +26,8 @@ interface IChronicleWorkflow {
         bytes32 definitionId,
         bytes32 initialState,
         bytes32 definitionHash,
+        bytes32 extensionId,
+        uint64 extensionVersion,
         bool restricted
     ) external returns (uint64 version);
 
@@ -42,4 +47,9 @@ interface IChronicleWorkflow {
         external
         view
         returns (Instance memory);
+
+    function actionUsed(uint256 instanceId, bytes32 actionHash)
+        external
+        view
+        returns (bool);
 }
