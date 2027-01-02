@@ -80,27 +80,15 @@ interface IWorkflowInstanceEngine {
         address confirmer
     );
 
-    function createInstance(
-        bytes32 definitionId,
-        uint64 version,
-        bytes calldata initData
-    ) external returns (bytes32 instanceId);
+    function createInstance(bytes32 definitionId, uint64 version, bytes calldata initData)
+        external
+        returns (bytes32 instanceId);
 
-    function transition(
-        bytes32 instanceId,
-        bytes32 transitionId,
-        bytes calldata input
-    ) external;
+    function transition(bytes32 instanceId, bytes32 transitionId, bytes calldata input) external;
 
     function confirmExecution(ExecutionConfirmation calldata confirmation) external;
 
-    function getInstance(bytes32 instanceId)
-        external
-        view
-        returns (WorkflowInstance memory);
+    function getInstance(bytes32 instanceId) external view returns (WorkflowInstance memory);
 
-    function getExecutionRequest(bytes32 requestId)
-        external
-        view
-        returns (ExecutionRequest memory);
+    function getExecutionRequest(bytes32 requestId) external view returns (ExecutionRequest memory);
 }
