@@ -21,7 +21,7 @@ jobs:
           version: v1.11.0
       - run: bash tools/provenance-manifest.sh provenance-manifest.txt
       - run: forge build --sizes
-      - run: sha256sum out/**/*.json > artifact-checksums.txt
+      - run: find out -type f -name '*.json' -print0 | sort -z | xargs -0 sha256sum > artifact-checksums.txt
       - uses: actions/upload-artifact@v4
         with:
           name: chronicle-provenance
