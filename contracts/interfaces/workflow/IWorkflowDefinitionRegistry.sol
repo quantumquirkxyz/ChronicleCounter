@@ -14,6 +14,7 @@ interface IWorkflowDefinitionRegistry {
         uint64 version;
         bytes32 schemaHash;
         bytes32 transitionGraphHash;
+        ExtensionReference[] extensions;
         bool permissionlessCreation;
         bool deprecated;
     }
