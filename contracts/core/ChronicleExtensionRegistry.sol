@@ -4,7 +4,7 @@ pragma solidity ^0.8.18;
 import {IChronicleExtensionRegistry} from "../interfaces/IChronicleExtensionRegistry.sol";
 
 /// @title Chronicle Extension Registry
-/// @notice Registers immutable, versioned extension references.
+/// @notice Registers immutable, versioned extension entrys.
 contract ChronicleExtensionRegistry is IChronicleExtensionRegistry {
     error InvalidExtension();
     error ExtensionNotFound();
@@ -43,9 +43,9 @@ contract ChronicleExtensionRegistry is IChronicleExtensionRegistry {
         view
         returns (ExtensionReference memory)
     {
-        ExtensionReference memory reference = _extensions[extensionId][version];
-        if (reference.version == 0) revert ExtensionNotFound();
-        return reference;
+        ExtensionReference memory entry = _extensions[extensionId][version];
+        if (entry.version == 0) revert ExtensionNotFound();
+        return entry;
     }
 
     function latestVersion(bytes32 extensionId) external view returns (uint64) {
