@@ -9,6 +9,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: foundry-rs/foundry-toolchain@v1
         with: {version: v1.11.0}
+      - run: bash tools/check-legacy-imports.sh
       - run: forge fmt --check
       - run: forge build --sizes
       - run: FOUNDRY_PROFILE=ci forge test -vv
@@ -20,7 +21,7 @@ jobs:
           coverage_file="$(mktemp)"
           trap 'rm -f "$coverage_file"' EXIT
           forge coverage \
-            --no-match-path '{test/invariant/*,contracts/legacy/*}' \
+            --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*}' \
             --report summary | tee "$coverage_file"
 
           line="$(awk '
