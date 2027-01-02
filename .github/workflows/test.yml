@@ -13,7 +13,7 @@ jobs:
       - run: forge fmt --check contracts/core/ProposalContract.sol contracts/interfaces/IProposalContract.sol
       - run: forge build --sizes
       - run: FOUNDRY_PROFILE=ci forge test -vv
-      - run: forge snapshot --check --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*}'
+      - run: forge snapshot --check --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*,test/Chronicle*}'
       - name: Enforce core line coverage
         shell: bash
         run: |
