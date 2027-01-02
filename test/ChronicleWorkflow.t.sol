@@ -17,18 +17,20 @@ contract ChronicleWorkflowTest is Test {
         workflow = new ChronicleWorkflow();
     }
 
-    function testPublishesImmutableVersions() public {
-        assertEq(workflow.publishDefinition(DEFINITION, DRAFT, HASH, false), 1);
-        assertEq(workflow.publishDefinition(DEFINITION, DRAFT, keccak256("definition-v2"), false), 2);
+    function testPublishesImmutableVersionsAndPinsExtension() public {
+        assertEq(workflow.publishDefinition(DEFINITION, DRAFT, HASH, keccak256("policy"), 1, false), 1);
+        assertEq(workflow.publishDefinition(DEFINITION, DRAFT, keccak256("definition-v2"), keccak256("policy"), 2, false), 2);
 
         IChronicleWorkflow.Definition memory first = workflow.getDefinition(DEFINITION, 1);
         IChronicleWorkflow.Definition memory second = workflow.getDefinition(DEFINITION, 2);
         assertEq(first.definitionHash, HASH);
+        assertEq(first.extensionVersion, 1);
         assertFalse(first.definitionHash == second.definitionHash);
+        assertEq(second.extensionVersion, 2);
     }
 
-    function testInstancesAreIsolated() public {
-        workflow.publishDefinition(DEFINITION, DRAFT, HASH, false);
+    function testInstancesAreIsolatedAndVersionPinned() public {
+        workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
         uint256 first = workflow.createInstance(DEFINITION, DRAFT);
         uint256 second = workflow.createInstance(DEFINITION, DRAFT);
 
@@ -36,10 +38,21 @@ contract ChronicleWorkflowTest is Test {
 
         assertEq(workflow.getInstance(first).state, APPROVED);
         assertEq(workflow.getInstance(second).state, DRAFT);
+        assertEq(workflow.getInstance(first).definitionVersion, 1);
+    }
+
+    function testRejectsReplayForAnInstance() public {
+        workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
+        uint256 instanceId = workflow.createInstance(DEFINITION, DRAFT);
+        workflow.transition(instanceId, APPROVED, ACTION);
+
+        vm.expectRevert(ChronicleWorkflow.ActionAlreadyUsed.selector);
+        workflow.transition(instanceId, DRAFT, ACTION);
+        assertTrue(workflow.actionUsed(instanceId, ACTION));
     }
 
     function testOnlyCreatorCanTransition() public {
-        workflow.publishDefinition(DEFINITION, DRAFT, HASH, false);
+        workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
         uint256 instanceId = workflow.createInstance(DEFINITION, DRAFT);
 
         vm.prank(address(0xBEEF));
@@ -48,7 +61,7 @@ contract ChronicleWorkflowTest is Test {
     }
 
     function testRestrictedCreation() public {
-        workflow.publishDefinition(DEFINITION, DRAFT, HASH, true);
+        workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, true);
 
         vm.prank(address(0xBEEF));
         vm.expectRevert(ChronicleWorkflow.RestrictedCreation.selector);
