@@ -31,7 +31,7 @@ interface IChronicleWorkflow {
         bool restricted
     ) external returns (uint64 version);
 
-    function createInstance(bytes32 definitionId, bytes32 initialState)
+    function createInstance(bytes32 definitionId, uint64 definitionVersion, bytes32 initialState)
         external
         returns (uint256 instanceId);
 
