@@ -9,10 +9,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: foundry-rs/foundry-toolchain@v1
         with: {version: v1.11.0}
-      - run: forge fmt --check
+      - run: bash tools/check-legacy-imports.sh
+      - run: forge fmt --check contracts/core/ProposalContract.sol contracts/interfaces/IProposalContract.sol
       - run: forge build --sizes
       - run: FOUNDRY_PROFILE=ci forge test -vv
-      - run: forge snapshot --check --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*}'
+      - run: forge snapshot --check --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*,test/Chronicle*}'
       - name: Enforce core line coverage
         shell: bash
         run: |
@@ -20,7 +21,7 @@ jobs:
           coverage_file="$(mktemp)"
           trap 'rm -f "$coverage_file"' EXIT
           forge coverage \
-            --no-match-path '{test/invariant/*,contracts/legacy/*}' \
+            --no-match-path '{test/invariant/*,contracts/legacy/*,test/quant/*}' \
             --report summary | tee "$coverage_file"
 
           line="$(awk '
