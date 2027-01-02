@@ -3,6 +3,7 @@ pragma solidity ^0.8.18;
 
 import {Test} from "forge-std/Test.sol";
 import {ChronicleWorkflow} from "../contracts/core/ChronicleWorkflow.sol";
+import {IChronicleWorkflow} from "../contracts/interfaces/IChronicleWorkflow.sol";
 
 contract ChronicleWorkflowTest is Test {
     ChronicleWorkflow private workflow;
