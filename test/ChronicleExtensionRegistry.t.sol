@@ -3,32 +3,38 @@ pragma solidity ^0.8.18;
 
 import {Test} from "forge-std/Test.sol";
 import {ChronicleExtensionRegistry} from "../contracts/core/ChronicleExtensionRegistry.sol";
+import {IChronicleExtensionRegistry} from "../contracts/interfaces/IChronicleExtensionRegistry.sol";
 
 contract ChronicleExtensionRegistryTest is Test {
     ChronicleExtensionRegistry private registry;
     bytes32 private constant EXTENSION = keccak256("approval-policy");
-    bytes32 private constant HASH_V1 = keccak256("policy-v1");
-    bytes32 private constant HASH_V2 = keccak256("policy-v2");
 
     function setUp() public {
         registry = new ChronicleExtensionRegistry();
     }
 
     function testVersionsAreAppendOnly() public {
-        assertEq(registry.registerExtension(EXTENSION, address(0x1111), HASH_V1), 1);
-        assertEq(registry.registerExtension(EXTENSION, address(0x2222), HASH_V2), 2);
+        bytes32 hash = address(this).codehash;
+        assertEq(registry.registerExtension(EXTENSION, address(this), hash), 1);
+        assertEq(registry.registerExtension(EXTENSION, address(registry), address(registry).codehash), 2);
 
-        assertEq(registry.getExtension(EXTENSION, 1).implementation, address(0x1111));
-        assertEq(registry.getExtension(EXTENSION, 1).codeHash, HASH_V1);
-        assertEq(registry.getExtension(EXTENSION, 2).implementation, address(0x2222));
+        IChronicleExtensionRegistry.ExtensionReference memory first = registry.getExtension(EXTENSION, 1);
+        IChronicleExtensionRegistry.ExtensionReference memory second = registry.getExtension(EXTENSION, 2);
+        assertEq(first.implementation, address(this));
+        assertEq(first.codeHash, hash);
+        assertEq(second.implementation, address(registry));
+        assertEq(registry.latestVersion(EXTENSION), 2);
     }
 
     function testRejectsInvalidReference() public {
         vm.expectRevert(ChronicleExtensionRegistry.InvalidExtension.selector);
-        registry.registerExtension(EXTENSION, address(0), HASH_V1);
+        registry.registerExtension(EXTENSION, address(0), bytes32(uint256(1)));
 
         vm.expectRevert(ChronicleExtensionRegistry.InvalidExtension.selector);
-        registry.registerExtension(EXTENSION, address(0x1111), bytes32(0));
+        registry.registerExtension(EXTENSION, address(this), bytes32(uint256(1)));
+
+        vm.expectRevert(ChronicleExtensionRegistry.InvalidExtension.selector);
+        registry.registerExtension(EXTENSION, address(0x1111), bytes32(uint256(1)));
     }
 
     function testMissingVersionReverts() public {
