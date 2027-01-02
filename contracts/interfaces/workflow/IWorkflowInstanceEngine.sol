@@ -73,12 +73,7 @@ interface IWorkflowInstanceEngine {
         bytes32 inputHash
     );
 
-    event ExecutionConfirmed(
-        bytes32 indexed requestId,
-        bytes32 indexed instanceId,
-        bytes32 indexed resultHash,
-        address confirmer
-    );
+    event ExecutionConfirmed(bytes32 indexed requestId, bytes32 indexed instanceId, bytes32 indexed resultHash, address confirmer);
 
     function createInstance(bytes32 definitionId, uint64 version, bytes calldata initData)
         external
