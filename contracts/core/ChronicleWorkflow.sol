@@ -36,8 +36,7 @@ contract ChronicleWorkflow is IChronicleWorkflow {
         emit DefinitionPublished(definitionId, version, msg.sender, initialState, definitionHash, extensionId, extensionVersion, restricted);
     }
 
-    function createInstance(bytes32 definitionId, bytes32 initialState) external returns (uint256 instanceId) {
-        uint64 version = _latestVersion[definitionId];
+    function createInstance(bytes32 definitionId, uint64 version, bytes32 initialState) external returns (uint256 instanceId) {
         Definition memory definition = _definitions[definitionId][version];
         if (version == 0) revert DefinitionNotFound();
         if (definition.restricted && msg.sender != definition.publisher) revert RestrictedCreation();
