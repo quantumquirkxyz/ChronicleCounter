@@ -1,0 +1,7 @@
+# Chronicle ownership map
+/contracts/core/ @quantumquirkxyz
+/contracts/interfaces/ @quantumquirkxyz
+/contracts/quant/ @quantumquirkxyz
+/test/ @quantumquirkxyz
+/.github/ @quantumquirkxyz
+/docs/ @quantumquirkxyz
