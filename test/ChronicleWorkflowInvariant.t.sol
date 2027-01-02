@@ -29,7 +29,7 @@ contract ChronicleWorkflowInvariantTest is Test {
         assertEq(afterInstance.createdAt, beforeInstance.createdAt);
     }
 
-    function testFailedTransitionDoesNotConsumeAction() public {
+    function test_RevertWhen_UnauthorizedTransitionDoesNotConsumeAction() public {
         uint256 instanceId = workflow.createInstance(DEFINITION, 1, STATE);
         bytes32 action = keccak256("failed");
 
