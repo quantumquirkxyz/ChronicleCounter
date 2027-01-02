@@ -54,9 +54,10 @@ contract ChronicleEngine is IChronicleEngine {
         if (actionHash == bytes32(0) || _used[instanceId][actionHash]) revert Replay();
         if (!transitionPolicy.isAllowed(instance.definitionId, instance.definitionVersion, instance.state, nextState)) revert IllegalTransition();
         _used[instanceId][actionHash] = true;
+        bytes32 previousState = instance.state;
         instance.state = nextState;
         instance.terminal = transitionPolicy.isTerminal(instance.definitionId, instance.definitionVersion, nextState);
-        emit TransitionApplied(instanceId, instance.state, nextState, actionHash);
+        emit TransitionApplied(instanceId, previousState, nextState, actionHash);
     }
 
     function getInstance(uint256 instanceId) external view returns (Instance memory) {
