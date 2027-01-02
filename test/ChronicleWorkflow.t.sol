@@ -31,8 +31,8 @@ contract ChronicleWorkflowTest is Test {
 
     function testInstancesAreIsolatedAndVersionPinned() public {
         workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
-        uint256 first = workflow.createInstance(DEFINITION, DRAFT);
-        uint256 second = workflow.createInstance(DEFINITION, DRAFT);
+        uint256 first = workflow.createInstance(DEFINITION, 1, DRAFT);
+        uint256 second = workflow.createInstance(DEFINITION, 1, DRAFT);
 
         workflow.transition(first, APPROVED, ACTION);
 
@@ -45,7 +45,7 @@ contract ChronicleWorkflowTest is Test {
 
     function testRejectsReplayForAnInstance() public {
         workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
-        uint256 instanceId = workflow.createInstance(DEFINITION, DRAFT);
+        uint256 instanceId = workflow.createInstance(DEFINITION, 1, DRAFT);
         workflow.transition(instanceId, APPROVED, ACTION);
 
         vm.expectRevert(ChronicleWorkflow.ActionAlreadyUsed.selector);
@@ -55,7 +55,7 @@ contract ChronicleWorkflowTest is Test {
 
     function testOnlyCreatorCanTransition() public {
         workflow.publishDefinition(DEFINITION, DRAFT, HASH, bytes32(0), 0, false);
-        uint256 instanceId = workflow.createInstance(DEFINITION, DRAFT);
+        uint256 instanceId = workflow.createInstance(DEFINITION, 1, DRAFT);
 
         vm.prank(address(0xBEEF));
         vm.expectRevert(ChronicleWorkflow.Unauthorized.selector);
@@ -67,6 +67,6 @@ contract ChronicleWorkflowTest is Test {
 
         vm.prank(address(0xBEEF));
         vm.expectRevert(ChronicleWorkflow.RestrictedCreation.selector);
-        workflow.createInstance(DEFINITION, DRAFT);
+        workflow.createInstance(DEFINITION, 1, DRAFT);
     }
 }
