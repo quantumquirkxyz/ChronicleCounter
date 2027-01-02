@@ -36,9 +36,11 @@ contract ChronicleWorkflowTest is Test {
 
         workflow.transition(first, APPROVED, ACTION);
 
-        assertEq(workflow.getInstance(first).state, APPROVED);
-        assertEq(workflow.getInstance(second).state, DRAFT);
-        assertEq(workflow.getInstance(first).definitionVersion, 1);
+        IChronicleWorkflow.Instance memory firstInstance = workflow.getInstance(first);
+        IChronicleWorkflow.Instance memory secondInstance = workflow.getInstance(second);
+        assertEq(firstInstance.state, APPROVED);
+        assertEq(secondInstance.state, DRAFT);
+        assertEq(firstInstance.definitionVersion, 1);
     }
 
     function testRejectsReplayForAnInstance() public {
